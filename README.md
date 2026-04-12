@@ -1,5 +1,10 @@
 # AirQuant: Framework de Inferência para Modelos de Linguagem de Larga Escala em Hardware de Borda
 
+> [!CAUTION]
+> **STATUS DO PROJETO: INCOMPLETO / SUSPENSO**
+>
+> Devido a limitações críticas de recursos (VRAM, armazenamento e instabilidade de dependências em ambientes de nuvem gratuita), o desenvolvimento deste framework foi interrompido. O código atual serve como prova de conceito e base arquitetural, mas não está em estado final de produção ou validação total.
+
 ## Visão Geral
 
 Este repositório apresenta uma infraestrutura arquitetural e metodológica otimizada para a inferência de Modelos de Linguagem de Larga Escala (LLMs) de grande dimensão, incluindo modelos com capacidade superior a 70 bilhões de parâmetros, em ambientes computacionais com restrições agudas de memória de vídeo (VRAM). O projeto foi concebido e testado objetivando hardware de entrada-intermediária, nomeadamente a NVIDIA Tesla T4 (15 GB GDDR6), comum em plataformas como o Google Colab.
@@ -16,10 +21,18 @@ Para que a transposição preditiva seja viável nas limitações supramencionad
 
 ## Organização do *Framework*
 
-A estrutura do projeto consolida-se em dois roteiros interativos sob padrão *Jupyter Environment*, favorecendo auditabilidade explícita:
+Devido a conflitos insolúveis de dependência entre as bibliotecas avançadas de aceleração (como `turboquant`, `triton` e as dependências puras do `bitsandbytes`), a estrutura do projeto foi modularizada. O notebook monolítico precisou ser desmembrado em etapas isoladas para que cada motor de execução rode de forma independente sem comprometer o *runtime*. O uso do Google Drive como armazenamento persistente garante que artefatos pesados gerados inicialmente alimentem perfeitamente os estágios posteriores. 
 
-* `Inference_Engine.ipynb`
-Componente executivo da infraestrutura. Estrutura o carregamento particionado em modelo abstrato, viabilizando o *spin-up* seguro por meio de modelos sem amarras de licenciamento fechado. Encapsula o ambiente garantindo a injeção modular das três ferramentas quantizadoras para fluxos padronizados.
+O projeto consolida-se nos seguintes roteiros interativos sob padrão *Jupyter Environment*:
+
+* `Inference_Engine_01_Setup_and_Download.ipynb`
+Focado unicamente em rodar o *AirLLM* para realizar a partição primária da rede e baixar os pesos *sharded*. Grava tudo explicitamente na nuvem (`/content/drive/MyDrive/airllm_shards`) garantindo persistência absoluta.
+
+* `Inference_Engine_02_Inference_Baseline_and_4bit.ipynb`
+Componente executivo da infraestrutura restrito a FP16 e quantização 4-bit normal. O isolamento de módulo garante que bibliotecas incompatíveis do TurboQuant não quebrem o carregamento limpo baseado em SSD das camadas subjacentes.
+
+* `Inference_Engine_03_Stack_Completa_TurboQuant.ipynb`
+Ambiente restrito projetado perfeitamente para suportar as configurações finas exclusivas do KV Cache, selando a injeção de tensores do TurboQuant para permitir janelas de inferência super-extensas no limite teórico da T4.
 
 * `Validation_Suite.ipynb`
 Módulo acadêmico laboratorial responsável pela comprovação métrica do estado da arte. Compreende sub-blocos iterativos encarregados de estabelecer linhas de base e testar regressões metodológicas perante a versão intocada FP16:
